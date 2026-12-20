@@ -2,7 +2,9 @@ import { describe, it, assert, beforeAll, afterEach } from "vitest";
 import * as asn1js from "asn1js";
 import * as pkijs from "./index";
 
-const checkDate = new Date("2026-01-01T00:00:00Z");
+const checkDate = new Date();
+const certificateStartDate = new Date(checkDate.getTime() - 24 * 60 * 60 * 1000);
+const certificateEndDate = new Date(checkDate.getTime() + 100 * 365 * 24 * 60 * 60 * 1000);
 
 const UNKNOWN_EXTENSION = "1.2.3.4.5.6.7.8.9";
 
@@ -32,8 +34,10 @@ async function createCertificate(subject: string, issuer: string, publicKey: Cry
   certificate.serialNumber = new asn1js.Integer({ value: serial++ });
   certificate.issuer.typesAndValues = name(issuer);
   certificate.subject.typesAndValues = name(subject);
-  certificate.notBefore.value = new Date("2025-01-01T00:00:00Z");
-  certificate.notAfter.value = new Date("2027-01-01T00:00:00Z");
+  certificate.notBefore.value = certificateStartDate;
+  certificate.notBefore.type = certificateStartDate.getUTCFullYear() > 2049 ? pkijs.TimeType.GeneralizedTime : pkijs.TimeType.UTCTime;
+  certificate.notAfter.value = certificateEndDate;
+  certificate.notAfter.type = certificateEndDate.getUTCFullYear() > 2049 ? pkijs.TimeType.GeneralizedTime : pkijs.TimeType.UTCTime;
   certificate.extensions = [
     new pkijs.Extension({
       extnID: "2.5.29.19",
@@ -773,6 +777,10 @@ describe("CertificateChainValidationEngine", () => {
         ...(signer === withCritical ? [unknownCriticalExtension()] : []),
       ];
       const responder = await createCertificate("Responder", "ICA", keys[ee].publicKey, keys[ica].privateKey, { ca: false, extensions });
+      responder.notBefore.value = certificateStartDate;
+      responder.notBefore.type = certificateStartDate.getUTCFullYear() > 2049 ? pkijs.TimeType.GeneralizedTime : pkijs.TimeType.UTCTime;
+      responder.notAfter.value = certificateEndDate;
+      responder.notAfter.type = certificateEndDate.getUTCFullYear() > 2049 ? pkijs.TimeType.GeneralizedTime : pkijs.TimeType.UTCTime;
       const response = new pkijs.BasicOCSPResponse();
       response.tbsResponseData.responderID = responder.subject;
       response.tbsResponseData.producedAt = checkDate;
