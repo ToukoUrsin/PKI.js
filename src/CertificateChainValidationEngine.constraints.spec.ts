@@ -2,7 +2,9 @@ import { describe, it, assert, beforeAll, afterEach } from "vitest";
 import * as asn1js from "asn1js";
 import * as pkijs from "./index";
 
-const checkDate = new Date("2026-01-01T00:00:00Z");
+const checkDate = new Date();
+const certificateStartDate = new Date(checkDate.getTime() - 24 * 60 * 60 * 1000);
+const certificateEndDate = new Date(checkDate.getTime() + 24 * 60 * 60 * 1000);
 
 const UNKNOWN_EXTENSION = "1.2.3.4.5.6.7.8.9";
 
@@ -32,8 +34,8 @@ async function createCertificate(subject: string, issuer: string, publicKey: Cry
   certificate.serialNumber = new asn1js.Integer({ value: serial++ });
   certificate.issuer.typesAndValues = name(issuer);
   certificate.subject.typesAndValues = name(subject);
-  certificate.notBefore.value = new Date("2025-01-01T00:00:00Z");
-  certificate.notAfter.value = new Date("2027-01-01T00:00:00Z");
+  certificate.notBefore.value = certificateStartDate;
+  certificate.notAfter.value = certificateEndDate;
   certificate.extensions = [
     new pkijs.Extension({
       extnID: "2.5.29.19",
