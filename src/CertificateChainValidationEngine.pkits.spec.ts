@@ -2030,6 +2030,9 @@ function simpleVerification(params: {
       trustedCerts,
       certs,
       crls,
+      // PKITS certificates have a fixed validity window ending in 2030; verify at the fixture's
+      // historical validation date rather than making conformance tests depend on the wall clock.
+      checkDate: new Date("2015-01-01T00:00:00Z"),
     });
 
     const result = await certChain.verify(params.verifyParameters || {});
